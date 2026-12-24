@@ -3,6 +3,7 @@
 require_relative 'command_parser'
 require_relative 'transaction_presenter'
 require_relative 'help_presenter'
+require_relative 'summary_presenter'
 require_relative 'sync_service'
 require_relative 'list_service'
 require_relative 'reversal_service'
@@ -34,6 +35,10 @@ module Boton
         execute_list(cmd[:search_term], cmd[:date])
       when :all
         execute_all_transactions(cmd[:search_term], cmd[:date])
+      when :summaries
+        SummaryPresenter.new.display(@db.summaries_with_totals)
+      when :summary
+        execute_summary(cmd[:id])
       when :open
         execute_open_summary(cmd[:date])
       when :reversos
@@ -119,6 +124,15 @@ module Boton
       service = ListService.new(logger: @logger)
 
       service.execute(@db, presenter, search_term: search_term, show_all: true, date: date)
+    end
+
+    def execute_summary(id)
+      unless @db.get_summary_by_id(id)
+        raise Error, "No existe el resumen ##{id}. Usa 'boton resumenes' para ver los disponibles."
+      end
+
+      presenter = TransactionPresenter.new(logger: @logger)
+      ListService.new(logger: @logger).execute(@db, presenter, summary_id: id)
     end
 
     # Obtener el resumen que contiene la fecha de hoy o terminar con error

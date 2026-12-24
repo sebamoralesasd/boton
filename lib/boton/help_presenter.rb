@@ -33,6 +33,8 @@ module Boton
            #{YELLOW}all#{RESET}                    Mostrar todas las transacciones del historial
            #{YELLOW}all FECHA#{RESET}              Mostrar todas las transacciones de FECHA
            #{YELLOW}all PALABRA#{RESET}            Buscar PALABRA en todo el historial
+         #{YELLOW}resumenes#{RESET}              Listar los resúmenes con su total
+         #{YELLOW}resumen ID#{RESET}             Mostrar las transacciones de un resumen
            #{YELLOW}help#{RESET}                   Mostrar esta ayuda
 
         #{BOLD}OPCIONES:#{RESET}
@@ -45,8 +47,8 @@ module Boton
 
         #{BOLD}FORMATO DE FECHA:#{RESET}
           #{GREEN}YYYY-MM-DD#{RESET} #{GRAY}(ejemplo: 2026-01-09)#{RESET}
-          #{YELLOW}ayer#{RESET}          #{GRAY}(palabra clave para el día anterior)#{RESET}
-          #{YELLOW}hoy#{RESET}           #{GRAY}(palabra clave para el día actual)#{RESET}
+          #{YELLOW}ayer#{RESET}          #{GRAY}(palabra clave para el dia anterior)#{RESET}
+          #{YELLOW}hoy#{RESET}           #{GRAY}(palabra clave para el dia actual)#{RESET}
 
         #{BOLD}EJEMPLOS:#{RESET}
            #{GREEN}boton#{RESET}                    #{GRAY}# Sincronizar hoy#{RESET}
@@ -64,6 +66,8 @@ module Boton
            #{GREEN}boton all#{RESET}                #{GRAY}# Ver todas las transacciones#{RESET}
            #{GREEN}boton all 2026-05-23#{RESET}     #{GRAY}# Ver todas del 23/05/2026#{RESET}
            #{GREEN}boton all uber#{RESET}           #{GRAY}# Buscar "uber" en todo el historial#{RESET}
+         #{GREEN}boton resumenes#{RESET}          #{GRAY}# Ver los resúmenes y sus totales#{RESET}
+         #{GREEN}boton resumen 2#{RESET}          #{GRAY}# Ver el detalle del resumen 2#{RESET}
            #{GREEN}boton --local#{RESET}            #{GRAY}# Ver lo registrado hoy, sin consultar Gmail#{RESET}
            #{GREEN}boton desde ayer --local#{RESET}  #{GRAY}# Ver lo registrado desde ayer, sin Gmail#{RESET}
 

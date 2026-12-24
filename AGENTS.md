@@ -30,6 +30,8 @@ boton                         # Sincronizar transacciones de hoy desde Gmail
     reversos [FECHA]          # Buscar reversos de FECHA (hoy por defecto) y marcarlos en la DB
     list [FECHA|PALABRA]      # Transacciones del resumen actual (opcionalmente filtradas)
     all [FECHA|PALABRA]       # Transacciones de todo el historial (opcionalmente filtradas)
+    resumenes                 # Resúmenes existentes con su id, período y total
+    resumen ID                # Transacciones del resumen con ese id
     help                      # Ayuda
 
 # Lint

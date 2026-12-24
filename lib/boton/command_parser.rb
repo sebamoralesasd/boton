@@ -51,6 +51,16 @@ module Boton
           { action: :all, search_term: nil }
         end
 
+      when 'resumenes'
+        { action: :summaries }
+
+      when 'resumen'
+        if args[1]&.match?(/\A\d+\z/)
+          { action: :summary, id: args[1].to_i }
+        else
+          { action: :error, message: 'Especificar id: boton resumen ID' }
+        end
+
       when 'help', '-h', '--help'
         { action: :help }
 

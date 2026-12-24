@@ -123,6 +123,18 @@ module Boton
       end
     end
 
+    def summaries_with_totals
+      @db.execute(
+        <<~SQL
+          SELECT r.id, r.periodo_inicio, r.periodo_fin, COALESCE(SUM(t.amount_cents), 0) AS total_cents
+          FROM resumenes r
+          LEFT JOIN transactions t ON t.summary_id = r.id AND t.reversed_at IS NULL
+          GROUP BY r.id
+          ORDER BY r.periodo_inicio
+        SQL
+      )
+    end
+
     def overlapping_summary(periodo_inicio)
       @db.execute(
         <<~SQL,
