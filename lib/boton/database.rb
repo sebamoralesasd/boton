@@ -5,7 +5,11 @@ require 'sqlite3'
 module Boton
   class Database
     DEFAULT_PATH = File.expand_path('../../data/transactions.db', __dir__)
-    MIGRATIONS = %i[create_base_schema migrate_amount_to_cents create_reversals].freeze
+    MIGRATIONS = %i[create_base_schema migrate_amount_to_cents create_reversals add_installments].freeze
+    BILLED = <<~SQL.strip
+      (installment_count = 1
+       OR summary_id IN (SELECT id FROM resumenes WHERE periodo_inicio <= DATE('now', 'localtime')))
+    SQL
 
     def initialize(db_path = ENV.fetch('BOTON_DB', DEFAULT_PATH))
       @db = SQLite3::Database.new(db_path)
@@ -24,23 +28,23 @@ module Boton
     # @param transaction [Transaction] objeto Transaction con datos validados
     # @return [Boolean] true si se insertó, false si falló
     def insert_transaction(transaction)
-      @db.execute(
-        <<~SQL,
-          INSERT INTO transactions (amount_cents, merchant, transaction_date, transaction_time, email_id, summary_id)
-          VALUES (?, ?, ?, ?, ?, ?)
-        SQL
-        [
-          transaction.amount_cents,
-          transaction.merchant,
-          transaction.transaction_date,
-          transaction.transaction_time,
-          transaction.email_id,
-          transaction.summary_id
-        ]
-      )
+      @db.transaction do
+        transaction.installment_amounts.each.with_index(1) do |amount_cents, number|
+          @db.execute(
+            <<~SQL,
+              INSERT INTO transactions (amount_cents, merchant, transaction_date, transaction_time, email_id,
+                                        summary_id, installment_number, installment_count)
+              VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+            SQL
+            [amount_cents, transaction.merchant, transaction.transaction_date, transaction.transaction_time,
+             transaction.email_id, transaction.summary_id, number, transaction.installment_count]
+          )
+        end
+        assign_installments if transaction.installment_count > 1
+      end
       true
     rescue SQLite3::ConstraintException
-      # Email duplicado - constraint UNIQUE en email_id
+      # Email duplicado - constraint UNIQUE en (email_id, installment_number)
       false
     end
 
@@ -112,7 +116,9 @@ module Boton
         previous = get_open_summary
         close_summary(previous['id'], periodo_inicio) if previous
         id = create_summary(periodo_inicio)
-        moved = previous ? move_transactions(previous['id'], id, periodo_inicio) : 0
+        move_transactions(previous['id'], id, periodo_inicio) if previous
+        assign_installments
+        moved = @db.get_first_value('SELECT COUNT(*) FROM transactions WHERE summary_id = ?', id)
         { id: id, closed: previous, moved: moved }
       end
     end
@@ -177,10 +183,12 @@ module Boton
             transaction_time,
             email_id,
             summary_id,
+            installment_number,
+            installment_count,
             created_at
           FROM transactions
-          WHERE transaction_date = ? AND reversed_at IS NULL
-          ORDER BY transaction_time DESC
+          WHERE transaction_date = ? AND reversed_at IS NULL AND #{BILLED}
+          ORDER BY transaction_time DESC, installment_number DESC
         SQL
         date
       )
@@ -199,10 +207,13 @@ module Boton
           transaction_time,
           email_id,
           summary_id,
+          installment_number,
+          installment_count,
           created_at
         FROM transactions
         WHERE reversed_at IS NULL
-        ORDER BY transaction_date DESC, transaction_time DESC
+          AND #{BILLED}
+        ORDER BY transaction_date DESC, transaction_time DESC, installment_number DESC
       SQL
       sql += " LIMIT #{limit}" if limit
       @db.execute(sql)
@@ -222,10 +233,12 @@ module Boton
             transaction_time,
             email_id,
             summary_id,
+            installment_number,
+            installment_count,
             created_at
           FROM transactions
-          WHERE LOWER(merchant) LIKE LOWER(?) ESCAPE '\\' AND reversed_at IS NULL
-          ORDER BY transaction_date DESC, transaction_time DESC
+          WHERE LOWER(merchant) LIKE LOWER(?) ESCAPE '\\' AND reversed_at IS NULL AND #{BILLED}
+          ORDER BY transaction_date DESC, transaction_time DESC, installment_number DESC
         SQL
         like_pattern(search_term)
       )
@@ -245,6 +258,8 @@ module Boton
             transaction_time,
             email_id,
             summary_id,
+            installment_number,
+            installment_count,
             created_at
           FROM transactions
           WHERE summary_id = ? AND reversed_at IS NULL
@@ -269,6 +284,8 @@ module Boton
             transaction_time,
             email_id,
             summary_id,
+            installment_number,
+            installment_count,
             created_at
           FROM transactions
           WHERE summary_id = ? AND transaction_date = ? AND reversed_at IS NULL
@@ -294,6 +311,8 @@ module Boton
             transaction_time,
             email_id,
             summary_id,
+            installment_number,
+            installment_count,
             created_at
           FROM transactions
           WHERE summary_id = ? AND transaction_date BETWEEN ? AND ? AND reversed_at IS NULL
@@ -318,6 +337,8 @@ module Boton
             transaction_time,
             email_id,
             summary_id,
+            installment_number,
+            installment_count,
             created_at
           FROM transactions
           WHERE summary_id = ? AND LOWER(merchant) LIKE LOWER(?) ESCAPE '\\' AND reversed_at IS NULL
@@ -361,6 +382,7 @@ module Boton
           SELECT id, amount_cents, merchant, transaction_date, transaction_time, email_id, summary_id
           FROM transactions
           WHERE merchant = ? AND amount_cents = ? AND transaction_date <= ? AND reversed_at IS NULL
+            AND installment_count = 1
           ORDER BY transaction_date DESC, transaction_time DESC
         SQL
         [merchant, amount_cents, before_date]
@@ -481,12 +503,65 @@ module Boton
       )
     end
 
+    def add_installments
+      @db.execute_batch(
+        <<~SQL
+          CREATE TABLE transactions_new (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            amount_cents INTEGER NOT NULL,
+            merchant TEXT NOT NULL,
+            transaction_date DATE NOT NULL,
+            transaction_time TIME NOT NULL,
+            email_id TEXT NOT NULL,
+            summary_id INTEGER,
+            created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+            reversed_at DATE,
+            reversed_by_email_id TEXT,
+            installment_number INTEGER NOT NULL DEFAULT 1,
+            installment_count INTEGER NOT NULL DEFAULT 1,
+            UNIQUE (email_id, installment_number),
+            FOREIGN KEY (summary_id) REFERENCES resumenes(id)
+          );
+          INSERT INTO transactions_new (
+            id, amount_cents, merchant, transaction_date, transaction_time,
+            email_id, summary_id, created_at, reversed_at, reversed_by_email_id
+          )
+          SELECT
+            id, amount_cents, merchant, transaction_date, transaction_time,
+            email_id, summary_id, created_at, reversed_at, reversed_by_email_id
+          FROM transactions;
+          DROP TABLE transactions;
+          ALTER TABLE transactions_new RENAME TO transactions;
+          CREATE INDEX idx_transaction_date ON transactions(transaction_date);
+          CREATE INDEX idx_summary_id ON transactions(summary_id);
+        SQL
+      )
+    end
+
     def move_transactions(from_summary_id, to_summary_id, since_date)
       @db.execute(
         'UPDATE transactions SET summary_id = ? WHERE summary_id = ? AND transaction_date >= ?',
         [to_summary_id, from_summary_id, since_date]
       )
-      @db.changes
+    end
+
+    def assign_installments
+      @db.execute(
+        <<~SQL
+          WITH ranked AS (
+            SELECT id, periodo_inicio, periodo_fin, ROW_NUMBER() OVER (ORDER BY periodo_inicio) AS position
+            FROM resumenes
+          )
+          UPDATE transactions SET summary_id = (
+            SELECT target.id
+            FROM ranked AS purchase
+            JOIN ranked AS target ON target.position = purchase.position + transactions.installment_number - 1
+            WHERE transactions.transaction_date >= purchase.periodo_inicio
+              AND (purchase.periodo_fin IS NULL OR transactions.transaction_date < purchase.periodo_fin)
+          )
+          WHERE installment_count > 1
+        SQL
+      )
     end
 
     def like_pattern(term)

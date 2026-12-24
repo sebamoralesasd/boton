@@ -9,6 +9,11 @@ duplicados por el id del mensaje de Gmail. Los reversos de compra se buscan por 
 registran en la tabla `reversals` y anulan la transacción original cuando hay una única candidata
 (mismo comercio y monto). Los que quedan pendientes se reintentan en cada sync, sin consultar Gmail.
 
+Una compra en N cuotas son N filas en `transactions` con el mismo `email_id`, fecha y hora.
+`amount_cents` es el monto de la cuota (la última acumula el excedente). La cuota k va en el
+resumen k−1 lugares después del de la compra; si todavía no existe, `summary_id` es NULL y se
+asigna con `open`. Los reversos aún no anulan cuotas: quedan pendientes.
+
 ## Comandos
 
 ```shell
@@ -66,7 +71,8 @@ vía `GmailClient` + `EmailParser`) o a `ListService` (consulta la `Database` y 
   (`periodo_fin IS NULL`) a la vez. `open FECHA` rechaza fechas que se superpongan con un resumen
   existente y mueve al nuevo las transacciones del anterior con fecha ≥ FECHA. `list`/`all` filtran
   distinto: `list` sólo mira el resumen que contiene la fecha de hoy (no necesariamente el abierto),
-  `all` mira todo el historial
+  `all` mira todo el historial, salvo las cuotas futuras
+- Los `.eml` de ejemplo van en `fixtures/` (ignorados por git); `bin/agent-cli eml` los revisa
 
 ## Code style
 - Respetar separación de responsabilidades
@@ -81,7 +87,9 @@ vía `GmailClient` + `EmailParser`) o a `ListService` (consulta la `Database` y 
 - No comentar las funciones
 
 ## Misc
-- Priorizar plan sobre ejecución. Realizar las preguntas necesarias
+- `bin/agent-cli` responde estructura (`outline`, `arch`, `refs`), schema, lint y smoke tests;
+  correr `bin/agent-cli help` antes de releer archivos o adivinar comandos
+- Ante una tarea ambigua o de varios pasos, proponer un plan y preguntar antes de editar
 - Seguir los cuatro principios de calidad de escritura de Zinsser:
 1. Simplicidad
 2. Brevedad

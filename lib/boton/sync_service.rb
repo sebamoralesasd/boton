@@ -70,7 +70,8 @@ module Boton
         # Insert into database
         if db.insert_transaction(transaction)
           amount = format('$%.2f', transaction.amount_cents / 100.0)
-          log_info "Transaccion insertada: #{amount} en #{transaction.merchant}"
+          installments = " (#{transaction.installment_count} cuotas)" if transaction.installment_count > 1
+          log_info "Transaccion insertada: #{amount} en #{transaction.merchant}#{installments}"
           stats[:inserted] += 1
         else
           log_error 'Error insertando transaccion (duplicado inesperado)'

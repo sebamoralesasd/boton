@@ -39,6 +39,10 @@ module Boton
            #{YELLOW}--local#{RESET}                No consultar Gmail: mostrar sólo lo registrado
                                   en la base local (comandos de sincronización)
 
+        #{BOLD}CUOTAS:#{RESET}
+          La columna CUOTA muestra cuota/total (2/9). Cada cuota entra en el resumen
+          siguiente al de la anterior.
+
         #{BOLD}FORMATO DE FECHA:#{RESET}
           #{GREEN}YYYY-MM-DD#{RESET} #{GRAY}(ejemplo: 2026-01-09)#{RESET}
           #{YELLOW}ayer#{RESET}          #{GRAY}(palabra clave para el día anterior)#{RESET}

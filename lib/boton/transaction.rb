@@ -19,6 +19,7 @@ module Boton
 
     def format
       format_amount
+      format_installment_count
       format_date
       format_time
       format_merchant
@@ -27,6 +28,10 @@ module Boton
     def format_amount
       whole, decimals = amount.delete('$').strip.delete('.').split(',')
       @params[:amount_cents] = (Integer(whole, 10) * 100) + Integer((decimals || '0').ljust(2, '0')[0, 2], 10)
+    end
+
+    def format_installment_count
+      @params[:installment_count] = Integer(@params[:installment_count] || '1', 10)
     end
 
     def format_date
@@ -50,6 +55,15 @@ module Boton
 
     def amount_cents
       @params[:amount_cents]
+    end
+
+    def installment_count
+      @params[:installment_count]
+    end
+
+    def installment_amounts
+      base = amount_cents / installment_count
+      Array.new(installment_count - 1, base) << (amount_cents - (base * (installment_count - 1)))
     end
 
     def merchant

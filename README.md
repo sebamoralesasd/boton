@@ -161,6 +161,7 @@ kill -9 <pid>
 De cada email de transacción se extrae:
 
 - **Monto**: `$19.390,00` → `19390.0`
+- **Cuotas** (si las hay): `$80.000,00 en 9 cuotas` → 9 filas
 - **Comercio**: `SAN CAYETANO AUTOSERV`
 - **Fecha**: `03/01/2026` → `2026-01-03`
 - **Hora**: `11:39hs` → `11:39`
@@ -181,7 +182,7 @@ El `.gitignore` está configurado para proteger:
 - `config/credentials.json` - Credenciales OAuth2
 - `config/token.yaml` - Token de acceso
 - `data/*.db` - Base de datos con transacciones
-- `*.eml` - Ejemplos de emails
+- `*.eml` - Ejemplos de emails (en `fixtures/`)
 
 ## Licencia
 

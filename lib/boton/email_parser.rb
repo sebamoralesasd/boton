@@ -5,7 +5,7 @@ require_relative 'transaction'
 module Boton
   class EmailParser
     # Monto: buscar patrón "$ </span> <span>19.390,00</span>"
-    AMOUNT_REGEX = %r{\$\s*</span>\s*<span>([\d.,]+)</span>}m
+    AMOUNT_REGEX = %r{\$\s*</span>\s*<span>([\d.,]+)(?:\s+en\s+(\d+)\s+cuotas)?</span>}m
 
     # Comercio: buscar "en el establecimiento <b><span>NOMBRE</span>"
     MERCHANT_REGEX = %r{en el establecimiento\s*<b[^>]*><span>([^<]+)</span>}mi
@@ -40,6 +40,7 @@ module Boton
       # Crear objeto Transaction
       Transaction.new(
         amount: data[:amount],
+        installment_count: data[:installment_count],
         merchant: data[:merchant],
         date: data[:date],
         time: data[:time],
@@ -78,6 +79,7 @@ module Boton
     def extract_data(html)
       {
         amount: extract_amount(html),
+        installment_count: html[AMOUNT_REGEX, 2],
         merchant: extract_merchant(html),
         date: extract_date(html),
         time: extract_time(html)

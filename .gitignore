@@ -20,4 +20,5 @@ Gemfile.lock
 .DS_Store
 
 # Ejemplos de emails (contienen información personal)
+fixtures
 *.eml
