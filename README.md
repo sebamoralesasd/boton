@@ -4,7 +4,7 @@ Programa Ruby que lee emails de transacciones de Banco Macro desde Gmail, extrae
 
 ## Requisitos Previos
 
-- Ruby 3.3.0 (gestionado con mise)
+- Ruby, en la versión que indica `.ruby-version` (gestionado con mise)
 - Cuenta de Gmail con emails de Banco Macro
 - Proyecto en Google Cloud Console con Gmail API habilitada
 
@@ -13,7 +13,7 @@ Programa Ruby que lee emails de transacciones de Banco Macro desde Gmail, extrae
 ### 1. Instalar Ruby
 
 ```bash
-mise install ruby@3.3.0
+mise install ruby@"$(cat .ruby-version)"
 ```
 
 ### 2. Instalar Dependencias
@@ -22,7 +22,28 @@ mise install ruby@3.3.0
 bundle install
 ```
 
-### 3. Configurar Google Cloud
+### 3. Ejecutar desde cualquier carpeta
+
+Desde la raíz del repo, crear un lanzador que use siempre la versión de Ruby del proyecto:
+
+```bash
+mkdir -p ~/.local/bin
+rm -f ~/.local/bin/boton   # si es un symlink, sin esto se sobrescribiría bin/boton
+
+cat > ~/.local/bin/boton <<EOF
+#!/bin/sh
+repo="$PWD"
+exec mise x "ruby@\$(cat "\$repo/.ruby-version")" -- ruby "\$repo/bin/boton" "\$@"
+EOF
+
+chmod +x ~/.local/bin/boton
+```
+
+`~/.local/bin` debe estar en el `PATH`.
+
+Para cambiar de versión de Ruby: editar `.ruby-version` y repetir los pasos 1 y 2. El lanzador no se toca.
+
+### 4. Configurar Google Cloud
 
 #### A. Crear Proyecto en Google Cloud
 
@@ -169,7 +190,7 @@ De cada email de transacción se extrae:
 
 ## Especificaciones Técnicas
 
-- **Ruby**: 3.3.0
+- **Ruby**: ver `.ruby-version`
 - **Base de datos**: SQLite3 (`data/transactions.db`)
 - **Logging**: Logger::INFO por defecto
 - **Zona horaria**: Se almacena tal cual viene en el email (ART)

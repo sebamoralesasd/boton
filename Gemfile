@@ -2,7 +2,7 @@
 
 source 'https://rubygems.org'
 
-ruby '~> 3.3.0'
+ruby file: '.ruby-version' 
 
 gem 'google-apis-gmail_v1'
 gem 'rubocop'
