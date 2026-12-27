@@ -10,7 +10,7 @@ registran en la tabla `reversals` y anulan la transacción original cuando hay u
 (mismo comercio y monto). Los que quedan pendientes se reintentan en cada sync, sin consultar Gmail.
 
 Una compra en N cuotas son N filas en `transactions` con el mismo `email_id`, fecha y hora.
-`amount_cents` es el monto de la cuota (la última acumula el excedente). La cuota k va en el
+`amount_cents` es el monto de la cuota (la primera acumula el excedente). La cuota k va en el
 resumen k−1 lugares después del de la compra; si todavía no existe, `summary_id` es NULL y se
 asigna con `open`. Los reversos aún no anulan cuotas: quedan pendientes.
 

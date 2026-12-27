@@ -63,7 +63,7 @@ module Boton
 
     def installment_amounts
       base = amount_cents / installment_count
-      Array.new(installment_count - 1, base) << (amount_cents - (base * (installment_count - 1)))
+      [amount_cents - (base * (installment_count - 1))] + Array.new(installment_count - 1, base)
     end
 
     def merchant

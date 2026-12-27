@@ -5,7 +5,8 @@ require 'sqlite3'
 module Boton
   class Database
     DEFAULT_PATH = File.expand_path('../../data/transactions.db', __dir__)
-    MIGRATIONS = %i[create_base_schema migrate_amount_to_cents create_reversals add_installments].freeze
+    MIGRATIONS = %i[create_base_schema migrate_amount_to_cents create_reversals add_installments
+                    move_remainder_to_first_installment].freeze
     BILLED = <<~SQL.strip
       (installment_count = 1
        OR summary_id IN (SELECT id FROM resumenes WHERE periodo_inicio <= DATE('now', 'localtime')))
@@ -546,6 +547,18 @@ module Boton
           ALTER TABLE transactions_new RENAME TO transactions;
           CREATE INDEX idx_transaction_date ON transactions(transaction_date);
           CREATE INDEX idx_summary_id ON transactions(summary_id);
+        SQL
+      )
+    end
+
+    def move_remainder_to_first_installment
+      @db.execute(
+        <<~SQL
+          UPDATE transactions
+          SET amount_cents = totals.total_cents / installment_count
+                             + CASE installment_number WHEN 1 THEN totals.total_cents % installment_count ELSE 0 END
+          FROM (SELECT email_id, SUM(amount_cents) AS total_cents FROM transactions GROUP BY email_id) AS totals
+          WHERE transactions.email_id = totals.email_id AND installment_count > 1
         SQL
       )
     end
