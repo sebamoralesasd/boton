@@ -4,6 +4,9 @@ require 'date'
 
 module Boton
   class CommandParser
+    FILTER_FLAGS = %w[--filtro -f].freeze
+    FILTERABLE_ACTIONS = %i[list all summary].freeze
+
     # Parse command line arguments and return action hash
     # @param args [Array<String>] command line arguments
     # @return [Hash] hash with :action and optional :date keys
@@ -16,6 +19,17 @@ module Boton
     # @return [Hash] hash with :action and optional :date keys
     def parse(args)
       args = args.dup
+      index = args.index { |arg| FILTER_FLAGS.include?(arg) }
+      return parse_command(args) unless index
+
+      _, term = args.slice!(index, 2)
+      apply_filter(parse_command(args), term)
+    end
+
+    private
+
+    def parse_command(args)
+      args = args.dup
       local = !args.delete('--local').nil?
       command = args[0]
 
@@ -24,32 +38,8 @@ module Boton
         # Sin argumentos: sync hoy
         { action: :sync, date: Date.today, local: local }
 
-      when 'list'
-        # Mostrar transacciones del resumen actual
-        if args[1]
-          if date_argument?(args[1])
-            # Es una fecha o palabra clave: filtrar el resumen por ese día
-            { action: :list, date: parse_date_or_keyword(args[1]), search_term: nil }
-          else
-            # Es una palabra clave de búsqueda
-            { action: :list, search_term: args[1], date: nil }
-          end
-        else
-          { action: :list, search_term: nil, date: nil }
-        end
-
-      when 'all'
-        # Mostrar todas las transacciones
-        if args[1]
-          if date_argument?(args[1])
-            { action: :all, date: parse_date_or_keyword(args[1]), search_term: nil }
-          else
-            # Es una palabra clave de búsqueda
-            { action: :all, search_term: args[1] }
-          end
-        else
-          { action: :all, search_term: nil }
-        end
+      when 'list', 'all'
+        parse_listing(command, args[1])
 
       when 'resumenes'
         { action: :summaries }
@@ -106,7 +96,30 @@ module Boton
       { action: :error, message: 'Formato de fecha inválido. Usar: YYYY-MM-DD' }
     end
 
-    private
+    def parse_listing(command, arg)
+      return { action: command.to_sym, date: nil, search_term: nil } unless arg
+
+      unless date_argument?(arg)
+        message = "Argumento no válido: #{arg}. Usar: boton #{command} [FECHA] [--filtro PALABRA]"
+        return { action: :error, message: message }
+      end
+
+      { action: command.to_sym, date: parse_date_or_keyword(arg), search_term: nil }
+    end
+
+    def apply_filter(cmd, term)
+      return cmd if cmd[:action] == :error
+
+      if term.nil? || term.start_with?('-')
+        { action: :error, message: 'Especificar palabra: --filtro PALABRA' }
+      elsif !FILTERABLE_ACTIONS.include?(cmd[:action])
+        { action: :error, message: '--filtro sólo se usa con list, all y resumen' }
+      elsif cmd[:date]
+        { action: :error, message: '--filtro no se combina con una fecha' }
+      else
+        cmd.merge(search_term: term)
+      end
+    end
 
     # Check if an argument looks like a date (YYYY-MM-DD) or a date keyword
     # @param input [String] argument to check

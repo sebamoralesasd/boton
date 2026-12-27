@@ -28,10 +28,11 @@ boton                         # Sincronizar transacciones de hoy desde Gmail
     --local                   # No consultar Gmail: mostrar sólo lo registrado en la base local
     open FECHA                # Abrir nuevo resumen (cierra el anterior si existe)
     reversos [FECHA]          # Buscar reversos de FECHA (hoy por defecto) y marcarlos en la DB
-    list [FECHA|PALABRA]      # Transacciones del resumen actual (opcionalmente filtradas)
-    all [FECHA|PALABRA]       # Transacciones de todo el historial (opcionalmente filtradas)
+    list [FECHA]              # Transacciones del resumen actual
+    all [FECHA]               # Transacciones de todo el historial
     resumenes                 # Resúmenes existentes con su id, período y total
     resumen ID                # Transacciones del resumen con ese id
+        -f, --filtro PALABRA  # Filtrar por comercio (list, all y resumen ID)
     help                      # Ayuda
 
 # Lint
